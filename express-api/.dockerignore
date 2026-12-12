@@ -1,0 +1,8 @@
+# Fichiers inutiles dans l'image (étape 15 : "copiez uniquement les fichiers nécessaires")
+node_modules
+npm-debug.log
+tests
+reports
+coverage
+eslint.config.js
+.eslintcache

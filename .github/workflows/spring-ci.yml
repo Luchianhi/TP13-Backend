@@ -1,0 +1,76 @@
+# =============================================================================
+# LAB13 – Pipeline CI : Spring Boot
+#   Étape 5  : workflow Maven (compilation + tests à chaque push sur main)
+#   Étape 6  : tests JUnit et rapport (upload-artifact)
+#   Étape 10 : service MySQL pour les tests d'intégration
+#   Étape 11 : variables d'environnement de connexion à la base
+#   Étape 12 : cache des dépendances Maven
+#   Étape 21 : permissions minimales (moindre privilège)
+# =============================================================================
+name: Spring Boot CI
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:            # [complément] relance manuelle depuis l'onglet Actions
+
+# Étape 21 : le GITHUB_TOKEN de ce workflow ne peut que lire le dépôt
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    # Étape 10 : conteneur MySQL isolé, démarré avant les steps
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: test_db
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=3
+
+    # Étape 11 : variables lues par application.properties (${DB_HOST:localhost}...)
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: test_db
+      DB_USERNAME: root
+      DB_PASSWORD: root
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Étape 12 : cache du dépôt Maven local (~/.m2)
+      - name: Cache Maven packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      # Étape 5 : -B = mode batch (aucune interaction)
+      - run: mvn -B package --file spring-api/pom.xml
+
+      # Étape 6 : exécution des tests + rapport JUnit XML conservé même en cas d'échec
+      - name: Run Tests
+        run: mvn -B test --file spring-api/pom.xml
+      - name: Upload Test Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spring-test-results
+          path: spring-api/target/surefire-reports/

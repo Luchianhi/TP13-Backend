@@ -1,0 +1,40 @@
+{
+  "name": "express-api",
+  "version": "1.0.0",
+  "description": "LAB13 - API produits Express.js (pipeline CI/CD GitHub Actions)",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "jest --ci",
+    "lint": "eslint ."
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "reporters": [
+      "default",
+      [
+        "jest-junit",
+        {
+          "outputDirectory": "reports",
+          "outputName": "junit.xml"
+        }
+      ]
+    ]
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "mysql2": "^3.11.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
+    "jest": "^29.7.0",
+    "jest-junit": "^17.0.0",
+    "supertest": "^7.3.2"
+  }
+}

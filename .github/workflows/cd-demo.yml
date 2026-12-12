@@ -1,0 +1,65 @@
+# =============================================================================
+# LAB13 – Pipeline de Livraison Continue (CD)
+#   Étape 13 : utilisation d'un secret (API_KEY) sans l'écrire dans le code
+#   Étape 19 : déploiement vers l'environnement de démonstration après "Docker Build"
+#   Étape 20 : tests de fumée post-déploiement (curl -f .../api/health)
+#   Étape 21 : permissions minimales
+#
+# [complément] Environnement de démonstration : les 3 images publiées sur GHCR sont
+# démarrées sur le runner avec docker-compose.demo.yml (MySQL + 3 API). Pour un vrai
+# serveur (Fly.io, Render, VPS), remplacez l'étape "Start demo environment" par la
+# commande de déploiement de la plateforme et passez son URL au script de fumée.
+# =============================================================================
+name: CD Demo
+
+on:
+  workflow_run:
+    workflows: ["Docker Build"]
+    types: [completed]
+    branches: [ main ]
+
+permissions:
+  contents: read
+  packages: read        # télécharger les images privées depuis ghcr.io
+
+jobs:
+  deploy:
+    # Étape 19 : déploiement uniquement si "Docker Build" a réussi
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      # Étape 13 : le secret est injecté dans une variable d'environnement temporaire.
+      # GitHub masque sa valeur dans les logs (***).
+      - name: Deploy
+        env:
+          API_KEY: ${{ secrets.API_KEY }}
+        run: echo "Using key $API_KEY"
+
+      # Étape 19
+      - name: Deploy to Demo
+        run: echo "Deploying to demo environment..."
+
+      # [complément] déploiement effectif des images GHCR sur le runner
+      - name: Lowercase repository owner
+        run: echo "OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Start demo environment
+        env:
+          TAG: ${{ github.event.workflow_run.head_sha }}
+        run: docker compose -f docker-compose.demo.yml up -d --wait
+
+      # Étape 20 : test de fumée (curl -f ... || exit 1 puis echo "API is healthy")
+      - name: Smoke tests
+        run: bash scripts/smoke-test.sh http://localhost:8080 http://localhost:3000 http://localhost:8000
+
+      - name: Show container logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.demo.yml logs

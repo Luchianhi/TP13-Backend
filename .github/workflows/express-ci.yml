@@ -1,0 +1,67 @@
+# =============================================================================
+# LAB13 – Pipeline CI : Express.js
+#   Étape 7  : workflow Node.js (npm ci + tests Jest)
+#   Étape 8  : analyse statique ESLint avant les tests
+#   Étape 10 : service MySQL pour les tests d'intégration
+#   Étape 11 : variables d'environnement de connexion à la base
+#   Étape 12 : cache npm (cache: 'npm' de setup-node)
+#   Étape 21 : permissions minimales
+# =============================================================================
+name: Express.js CI
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:            # [complément] relance manuelle
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: test_db
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=3
+
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: test_db
+      DB_USERNAME: root
+      DB_PASSWORD: root
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'                                    # étape 12
+          cache-dependency-path: express-api/package-lock.json
+      - run: npm ci --prefix express-api
+
+      # Étape 8 : si ESLint signale une erreur, le pipeline s'arrête ici
+      - name: Lint Code
+        run: npm run lint --prefix express-api
+        continue-on-error: false
+
+      - run: npm test --prefix express-api
+
+      # [complément] rapport Jest au format JUnit (livrable "Rapports de tests ... Jest")
+      - name: Upload Test Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: express-test-results
+          path: express-api/reports/

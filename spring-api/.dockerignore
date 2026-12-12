@@ -1,0 +1,10 @@
+# Seul target/*.jar est copié dans l'image : on n'envoie pas le reste au démon Docker
+src
+.mvn
+mvnw
+mvnw.cmd
+target/classes
+target/test-classes
+target/surefire-reports
+target/generated-*
+target/maven-*

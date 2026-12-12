@@ -1,0 +1,13 @@
+# LAB13 – exercice 2 : répartition pondérée stable / canary
+upstream express_api {
+    server express-stable:3000 weight=${STABLE_WEIGHT};
+    server express-canary:3000 weight=${CANARY_WEIGHT};
+}
+
+server {
+    listen 80;
+    location / {
+        proxy_pass http://express_api;
+        proxy_set_header Host $host;
+    }
+}

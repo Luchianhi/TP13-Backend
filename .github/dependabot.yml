@@ -1,0 +1,35 @@
+# LAB13 – étape 21 : analyse des dépendances avec Dependabot
+# Dependabot ouvre chaque semaine des pull requests de mise à jour et signale les
+# bibliothèques vulnérables (onglet Security > Dependabot).
+version: 2
+updates:
+  - package-ecosystem: "maven"
+    directory: "/spring-api"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: "npm"
+    directory: "/express-api"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: "composer"
+    directory: "/laravel-api"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: "docker"
+    directories:
+      - "/spring-api"
+      - "/express-api"
+      - "/laravel-api"
+    schedule:
+      interval: "weekly"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

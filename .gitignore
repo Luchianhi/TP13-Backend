@@ -1,0 +1,14 @@
+# LAB13 - fichiers à ne jamais versionner
+.env
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Résultats de build et de test (régénérés par le pipeline)
+spring-api/target/
+express-api/node_modules/
+express-api/reports/
+laravel-api/vendor/
+laravel-api/reports/

@@ -1,0 +1,55 @@
+# LAB13 – environnement de démonstration (étapes 19 et 20)
+# Démarre les 3 images publiées sur GHCR + une base MySQL.
+# Variables : OWNER (propriétaire GitHub en minuscules), TAG (défaut : latest)
+#   OWNER=monlogin docker compose -f docker-compose.demo.yml up -d --wait
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: demo_db
+    healthcheck:
+      # -h 127.0.0.1 : on teste la connexion TCP (le serveur définitif, pas celui d'initialisation)
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  spring-api:
+    image: ghcr.io/${OWNER:?définir OWNER}/spring-api:${TAG:-latest}
+    environment: &db
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: demo_db
+      DB_USERNAME: root
+      DB_PASSWORD: root
+    ports:
+      - "8080:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  express-api:
+    image: ghcr.io/${OWNER:?définir OWNER}/express-api:${TAG:-latest}
+    environment:
+      <<: *db
+      APP_VERSION: ${TAG:-latest}
+    ports:
+      - "3000:3000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  laravel-api:
+    image: ghcr.io/${OWNER:?définir OWNER}/laravel-api:${TAG:-latest}
+    environment:
+      <<: *db
+      DB_CONNECTION: mysql
+    # Création de la table products avant de lancer Apache (CMD de l'étape 16)
+    command: ["sh", "-c", "php artisan migrate --force && apache2-foreground"]
+    ports:
+      - "8000:80"
+    depends_on:
+      mysql:
+        condition: service_healthy

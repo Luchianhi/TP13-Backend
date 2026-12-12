@@ -1,0 +1,37 @@
+# =============================================================================
+# LAB13 – Exercice 3 (étape 22) : notification Slack en cas d'échec du pipeline
+# Prérequis : secret SLACK_WEBHOOK_URL (Settings > Secrets and variables > Actions),
+# créé à partir d'un "Incoming Webhook" Slack. Sans ce secret, le job affiche
+# simplement un avertissement.
+# =============================================================================
+name: Notify Failure
+
+on:
+  workflow_run:
+    # "CD Demo" n'est pas listé : GitHub limite les chaînes workflow_run à 3 niveaux
+    # (CI -> Docker Build -> CD Demo), un 4e niveau ne serait jamais déclenché.
+    workflows: ["Spring Boot CI", "Express.js CI", "Laravel CI", "Docker Build"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  slack:
+    if: ${{ github.event.workflow_run.conclusion == 'failure' }}
+    runs-on: ubuntu-latest
+    env:
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+    steps:
+      - name: Warn when the Slack secret is missing
+        if: env.SLACK_WEBHOOK_URL == ''
+        run: echo "::warning::Secret SLACK_WEBHOOK_URL absent - notification Slack non envoyée."
+
+      - name: Send Slack notification
+        if: env.SLACK_WEBHOOK_URL != ''
+        uses: slackapi/slack-github-action@v2.1.0
+        with:
+          webhook: ${{ secrets.SLACK_WEBHOOK_URL }}
+          webhook-type: incoming-webhook
+          payload: |
+            text: ":x: Échec du workflow *${{ github.event.workflow_run.name }}* sur `${{ github.event.workflow_run.head_branch }}` (${{ github.repository }})\n${{ github.event.workflow_run.html_url }}"

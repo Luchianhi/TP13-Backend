@@ -1,0 +1,57 @@
+# LAB13 – exécution LOCALE des 3 images construites depuis les sources (étapes 14 à 16)
+# Prérequis : le jar Spring Boot doit exister -> mvn -B package --file spring-api/pom.xml
+#   docker compose up -d --build --wait
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: products_db
+    ports:
+      - "3307:3306"       # 3307 côté hôte pour ne pas gêner un MySQL local déjà installé
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  spring-api:
+    build: ./spring-api
+    image: lab13/spring-api:local
+    environment: &db
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: products_db
+      DB_USERNAME: root
+      DB_PASSWORD: root
+    ports:
+      - "8080:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  express-api:
+    build: ./express-api
+    image: lab13/express-api:local
+    environment:
+      <<: *db
+      APP_VERSION: local
+    ports:
+      - "3000:3000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  laravel-api:
+    build: ./laravel-api
+    image: lab13/laravel-api:local
+    environment:
+      <<: *db
+      DB_CONNECTION: mysql
+    command: ["sh", "-c", "php artisan migrate --force && apache2-foreground"]
+    ports:
+      - "8000:80"
+    depends_on:
+      mysql:
+        condition: service_healthy

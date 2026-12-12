@@ -1,0 +1,102 @@
+# =============================================================================
+# LAB13 – Construction et publication des images Docker
+#   Étape 17 : workflow déclenché après les pipelines CI (workflow_run)
+#   Étape 18 : connexion à GHCR (docker/login-action) et push des images
+#   Étape 21 : permissions minimales (contents: read, packages: write)
+#
+# [complément] Les 3 workflows CI se terminent à des moments différents : chacun
+# déclenche ce workflow. Le job "gate" ne laisse passer que le DERNIER, quand les
+# 3 CI sont au vert pour le même commit ; les autres exécutions sont annulées
+# (statut gris "cancelled", ce qui n'est pas un échec). Les 3 images sont donc
+# construites une seule fois, à partir d'un commit entièrement testé.
+# =============================================================================
+name: Docker Build
+
+on:
+  workflow_run:
+    workflows: ["Spring Boot CI", "Express.js CI", "Laravel CI"]
+    types: [completed]
+
+# Étape 21
+permissions:
+  contents: read
+  packages: write       # publier sur ghcr.io
+  actions: write        # [complément] permet au job gate d'annuler l'exécution
+
+concurrency:
+  group: docker-build-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check that the 3 CI pipelines succeeded for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          TRIGGER: ${{ github.event.workflow_run.name }}
+          TRIGGER_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+        run: |
+          echo "Déclenché par : $TRIGGER ($TRIGGER_CONCLUSION) – commit $SHA"
+          ok=0
+          for wf in spring-ci.yml express-ci.yml laravel-ci.yml; do
+            c=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$wf/runs?head_sha=$SHA&per_page=1" \
+                  --jq '.workflow_runs[0].conclusion // "en cours"')
+            echo "  $wf : $c"
+            if [ "$c" = "success" ]; then ok=$((ok+1)); fi
+          done
+          if [ "$TRIGGER_CONCLUSION" != "success" ] || [ "$ok" -ne 3 ]; then
+            echo "### Images non construites" >> "$GITHUB_STEP_SUMMARY"
+            echo "$ok/3 pipelines CI au vert pour ce commit : exécution annulée." >> "$GITHUB_STEP_SUMMARY"
+            gh run cancel "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY"
+            sleep 120
+            exit 1
+          fi
+          echo "### Les 3 pipelines CI sont au vert : construction des images" >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    needs: gate
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        api: [spring-api, express-api, laravel-api]
+    steps:
+      # [complément] on construit le commit qui a été testé, pas le dernier commit de main
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      # [complément] le Dockerfile Spring (étape 14) copie target/*.jar : il faut le produire
+      - uses: actions/setup-java@v4
+        if: matrix.api == 'spring-api'
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+      - name: Build Spring Boot jar
+        if: matrix.api == 'spring-api'
+        run: mvn -B package -DskipTests --file spring-api/pom.xml
+
+      # [complément] GHCR exige un nom en minuscules (ex. "Luchianhi" -> "luchianhi")
+      - name: Lowercase repository owner
+        run: echo "OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
+
+      # Étape 18 : connexion à GitHub Container Registry
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Étapes 17 et 18 : construction, tag et publication
+      - uses: docker/build-push-action@v5
+        with:
+          context: ./${{ matrix.api }}
+          push: true
+          tags: |
+            ghcr.io/${{ env.OWNER }}/${{ matrix.api }}:latest
+            ghcr.io/${{ env.OWNER }}/${{ matrix.api }}:${{ github.event.workflow_run.head_sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.event.workflow_run.head_sha }}

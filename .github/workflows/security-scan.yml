@@ -1,0 +1,58 @@
+# =============================================================================
+# LAB13 – Exercice 1 (étape 22) : pipeline de sécurité Trivy
+# Scanne les 3 images Docker publiées sur GHCR après chaque "Docker Build" réussi.
+#
+# Sécurité de la chaîne d'approvisionnement : en mars 2026, les anciens tags de
+# aquasecurity/trivy-action ont été détournés (avis GHSA-69fq-xp46-6x23). On utilise
+# la release immuable v0.36.0 ; en production, épinglez l'action par son SHA de commit.
+# =============================================================================
+name: Security Scan
+
+on:
+  workflow_run:
+    workflows: ["Docker Build"]
+    types: [completed]
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  trivy:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [spring-api, express-api, laravel-api]
+    steps:
+      - name: Lowercase repository owner
+        run: echo "OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Scan image with Trivy
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ghcr.io/${{ env.OWNER }}/${{ matrix.api }}:latest
+          format: table
+          output: trivy-${{ matrix.api }}.txt
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '0'      # mettre '1' pour bloquer le pipeline sur une faille CRITICAL/HIGH
+
+      - name: Show report
+        if: always()
+        run: cat trivy-${{ matrix.api }}.txt || true
+
+      - name: Upload Trivy report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-${{ matrix.api }}
+          path: trivy-${{ matrix.api }}.txt
