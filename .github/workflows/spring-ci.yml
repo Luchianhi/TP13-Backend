@@ -70,7 +70,7 @@ jobs:
         run: mvn -B test --file spring-api/pom.xml
       - name: Upload Test Report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: spring-test-results
           path: spring-api/target/surefire-reports/

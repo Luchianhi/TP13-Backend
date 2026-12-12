@@ -79,7 +79,7 @@ jobs:
       # [complément] rapport PHPUnit au format JUnit (phpunit.xml -> reports/junit.xml)
       - name: Upload Test Report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: laravel-test-results
           path: laravel-api/reports/
