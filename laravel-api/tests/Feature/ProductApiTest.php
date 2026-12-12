@@ -54,7 +54,8 @@ class ProductApiTest extends TestCase
 
         $this->putJson("/api/products/{$product->id}", ['price' => 12.00])
             ->assertOk()
-            ->assertJsonPath('price', 12.0);
+            // json_encode écrit 12.0 sous la forme 12 : on compare la valeur numérique
+            ->assertJsonPath('price', fn ($price) => (float) $price === 12.0);
     }
 
     public function test_destroy_deletes_product(): void

@@ -15,6 +15,10 @@ function createPool(env = process.env) {
     connectionLimit: 10,
     queueLimit: 0,
     decimalNumbers: true, // DECIMAL renvoyé en nombre (10.99) et non en chaîne
+    // MySQL 8 (caching_sha2_password) sans TLS : le client doit récupérer la clé RSA
+    // publique du serveur pour la première authentification. Acceptable pour la base
+    // de test du pipeline et le MySQL local en conteneur.
+    allowPublicKeyRetrieval: true,
   });
 }
 
