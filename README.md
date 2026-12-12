@@ -6,9 +6,6 @@
 
 Ce dépôt automatise, avec **GitHub Actions**, le cycle complet de trois API REST identiques (`/api/products`) écrites avec **Spring Boot**, **Express.js** et **Laravel** : compilation, analyse statique, tests unitaires et d'intégration sur MySQL, construction des images Docker, publication sur **GitHub Container Registry (GHCR)**, déploiement de démonstration et tests de fumée.
 
-- Guide complet de A à Z : [`GUIDE_LAB13.md`](GUIDE_LAB13.md)
-- Guide de test et des captures : [`GUIDE_TESTS.md`](GUIDE_TESTS.md)
-
 ------------------------------------------------------------------------
 
 ## Sommaire
