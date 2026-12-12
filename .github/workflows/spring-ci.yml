@@ -50,7 +50,7 @@ jobs:
 
       # Étape 12 : cache du dépôt Maven local (~/.m2)
       - name: Cache Maven packages
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.m2
           key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
