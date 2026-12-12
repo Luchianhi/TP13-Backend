@@ -63,7 +63,7 @@ jobs:
         api: [spring-api, express-api, laravel-api]
     steps:
       # [complément] on construit le commit qui a été testé, pas le dernier commit de main
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
 

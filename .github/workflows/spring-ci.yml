@@ -46,7 +46,7 @@ jobs:
       DB_PASSWORD: root
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Étape 12 : cache du dépôt Maven local (~/.m2)
       - name: Cache Maven packages

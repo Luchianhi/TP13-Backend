@@ -35,7 +35,7 @@ jobs:
       CANARY_TAG: ${{ inputs.canary_tag }}
       CANARY_WEIGHT: ${{ inputs.canary_weight }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Lowercase repository owner and compute weights
         run: |
           echo "OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
