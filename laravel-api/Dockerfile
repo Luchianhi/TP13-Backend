@@ -5,7 +5,7 @@
 # Les lignes marquées [complément] sont nécessaires pour que l'image se construise et réponde :
 # composer n'existe pas dans l'image php officielle, Apache doit servir le dossier public/
 # avec les réécritures d'URL de Laravel, et Laravel a besoin d'un .env et d'une APP_KEY.
-FROM php:8.2-apache
+FROM php:8.6-apache
 
 # [complément] outils utilisés par composer pour télécharger les paquets
 RUN apt-get update \
