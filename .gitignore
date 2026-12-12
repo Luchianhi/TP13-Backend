@@ -12,3 +12,7 @@ express-api/node_modules/
 express-api/reports/
 laravel-api/vendor/
 laravel-api/reports/
+
+# Guides personnels (non publiés)
+GUIDE_LAB13.md
+GUIDE_TESTS.md
