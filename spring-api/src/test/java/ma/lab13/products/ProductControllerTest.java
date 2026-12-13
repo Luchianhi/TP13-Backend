@@ -52,7 +52,7 @@ class ProductControllerTest {
         mockMvc.perform(get("/api/products"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[0].name").value("Clavier-KO"));
+                .andExpect(jsonPath("$[0].name").value("Clavier"));
     }
 
     @Test
