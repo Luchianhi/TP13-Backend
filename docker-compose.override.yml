@@ -1,4 +1,0 @@
-services:
-  mysql:
-    ports: !override
-      - "13307:3306"

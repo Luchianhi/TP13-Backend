@@ -13,6 +13,11 @@ express-api/reports/
 laravel-api/vendor/
 laravel-api/reports/
 
-# Guides personnels (non publi�s)
+# Guides personnels (non publiés)
 GUIDE_LAB13.md
 GUIDE_TESTS.md
+
+# Fichiers propres au poste local (non versionnés)
+docker-compose.override.yml
+.Rhistory
+laravel-api/.env
