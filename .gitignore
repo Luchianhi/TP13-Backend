@@ -16,4 +16,3 @@ laravel-api/reports/
 # Guides personnels (non publiés)
 GUIDE_LAB13.md
 GUIDE_TESTS.md
-docker-compose.override.yml
