@@ -93,3 +93,5 @@ function createApp(pool) {
 }
 
 module.exports = { createApp };
+
+var inutilise = 1;

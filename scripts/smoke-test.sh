@@ -15,7 +15,7 @@ for BASE in "$@"; do
     sleep 2
   done
 
-  curl -fsS "$BASE/api/health" || exit 1
+  curl -fsS "$BASE/api/healthz" || exit 1
   echo
   echo "API is healthy"
 
